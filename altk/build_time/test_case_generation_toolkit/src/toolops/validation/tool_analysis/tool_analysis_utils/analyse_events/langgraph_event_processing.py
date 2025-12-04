@@ -11,15 +11,22 @@ def get_tool_name_args_from_event(first_event):
     try:
         tool_event = json.loads(first_event.get("turn_event"))
         if "agent" in tool_event:
-            tool_calls = (
-                tool_event.get("agent")
-                .get("messages")[0]
-                .get("kwargs")
-                .get("additional_kwargs")
-                .get("tool_calls")
-            )
-            identified_tool_name = tool_calls[0].get("function").get("name")
-            tool_args = tool_calls[0].get("function").get("arguments")
+            kwargs=tool_event.get("agent").get("messages")[0].get("kwargs")
+            add_kwargs = tool_event.get("agent").get("messages")[0].get("kwargs").get("additional_kwargs")
+            if 'tool_calls' in add_kwargs:
+                tool_calls = (
+                    tool_event.get("agent")
+                    .get("messages")[0]
+                    .get("kwargs")
+                    .get("additional_kwargs")
+                    .get("tool_calls")
+                )
+                identified_tool_name = tool_calls[0].get("function").get("name")
+                tool_args = tool_calls[0].get("function").get("arguments")
+            else:
+                tool_calls = kwargs.get('tool_calls')
+                identified_tool_name = tool_calls[0].get("name")
+                tool_args = tool_calls[0].get("args")
     except Exception as e:
         logger.info(
             "Problem in parsing the first agentic flow execution event due to incorrect format",
@@ -642,6 +649,16 @@ def identify_error_taxonomy(test_cases_with_tool_execution):
         test_scenario["error_recommendations_list"] = ts_recommendations_list
         test_scenario["test_status_list"] = ts_status_list
     return test_cases_with_tool_execution
+
+if __name__=='__main__':
+    import os
+    pwd = os.getcwd()
+    test_report_file_path = '/Users/jay/git/forked_repos/mcp-context-forge/tool_test_cases_with_execution.json'
+    test_scenarios = json.load(open(test_report_file_path))
+    test_scenarios_with_taxonomy = identify_error_taxonomy(test_scenarios)
+    with open('testcases_with_error_taxonomy.json','w') as ef:
+        json.dump(test_scenarios_with_taxonomy,ef,indent=2)
+    ef.close()
 
 
 # if __name__=='__main__':
